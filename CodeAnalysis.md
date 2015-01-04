@@ -1,11 +1,23 @@
 As it turns out, the code that we will be optimizing is not at all straight forward.  
 In this page, I will try to keep track and document findings and understandings regarding the relevant parts of the code. Hopefully it will assist us maintain a knowledgeable and will serve us well later on:  
 
-## In the bwa_cal_sa_reg_gap function: 
+### Structure of actual work:  
+
+	bwa_cal_sa_reg_gap: //this function handles it's own stack
+	
+
+		For each p in sequences
+		
+			bwt_cal_width(bwt, p->len, p->seq, w); // Note:  p->seq is the actual sequence and it is 45 length, not 35. Results are in w (bwt_width_t). I think this might be CalculateD from the document
+
+			p->aln =  bwt_match_gap(bwt, p->len, p->seq, w, p->len <= opt->seed_len? 0 : seed_w, &local_opt, &p->n_aln, stack); //Note seq is the reverse complement of the input read
+			This is where the actual work is done. It is handling its own stack and looking for best match for eachs equency
+
+### In the bwa_cal_sa_reg_gap function: 
 Building the reverse complement of the input read:  
 
-	for (j = 0; j < p->len; ++j) // we need to complement
-				p->seq[j] = p->seq[j] > 3? 4 : 3 - p->seq[j];  //Avi: Building the reverse complement of the input read
+	for (j = 0; j < p->len; ++j)
+		p->seq[j] = p->seq[j] > 3? 4 : 3 - p->seq[j]; 
 
 	p->seq[j] = p->seq[j] > 3? 4 : 3 - p->seq[j];:
 
@@ -18,7 +30,7 @@ Will result:
 	4 -> 4
 
 
-## Important Struct, gap_opt_t:
+### Important Struct, gap_opt_t:
 
 	typedef struct {
 		int s_mm; //Mismatch penalty. BWA will not search for suboptimal hits with a score lower than (bestScore-misMsc). [3]
